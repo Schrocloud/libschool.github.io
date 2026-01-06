@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>学校图书馆藏书目录</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      padding: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+    #search {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+    .book {
+      background: white;
+      padding: 14px;
+      margin-bottom: 12px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .title {
+      font-weight: bold;
+      font-size: 1.2em;
+      margin-bottom: 4px;
+      color: #2980b9;
+    }
+    .detail {
+      font-size: 0.95em;
+      color: #666;
+      margin: 2px 0;
+    }
+    #loading {
+      text-align: center;
+      color: #777;
+      padding: 20px;
+    }
+    #error {
+      color: #e74c3c;
+      text-align: center;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📚 学校图书馆藏书目录</h1>
+  <input type="text" id="search" placeholder="输入书名或作者进行搜索..." autofocus />
+
+  <div id="loading">正在加载图书数据...</div>
+  <div id="results" style="display:none;"></div>
+  <div id="error" style="display:none;"></div>
+
+  <script>
+    const resultsDiv = document.getElementById('results');
+    const loadingDiv = document.getElementById('loading');
+    const errorDiv = document.getElementById('error');
+    const searchInput = document.getElementById('search');
+
+    fetch('books.json')
+      .then(res => {
+        if (!res.ok) throw new Error('网络响应失败');
+        return res.json();
+      })
+      .then(books => {
+        loadingDiv.style.display = 'none';
+        resultsDiv.style.display = 'block';
+        renderBooks(books);
+
+        searchInput.addEventListener('input', () => {
+          const q = searchInput.value.trim().toLowerCase();
+          if (!q) {
+            renderBooks(books);
+          } else {
+            const filtered = books.filter(b =>
+              b.title.toLowerCase().includes(q) ||
+              b.author.toLowerCase().includes(q)
+            );
+            renderBooks(filtered);
+          }
+        });
+      })
+      .catch(err => {
+        loadingDiv.style.display = 'none';
+        errorDiv.textContent = '⚠️ 加载图书数据失败，请检查网络或稍后重试。';
+        errorDiv.style.display = 'block';
+        console.error('加载失败:', err);
+      });
+
+    function renderBooks(list) {
+      if (list.length === 0) {
+        resultsDiv.innerHTML = '<p style="text-align:center;color:#888;">未找到相关图书。</p>';
+        return;
+      }
+      resultsDiv.innerHTML = list.map(b => `
+        <div class="book">
+          <div class="title">${escapeHtml(b.title)}</div>
+          <div class="detail">作者：${escapeHtml(b.author)}</div>
+          <div class="detail">分类：${escapeHtml(b.category)}</div>
+          <div class="detail">位置：${escapeHtml(b.location)}</div>
+          ${b.isbn ? `<div class="detail">ISBN：${escapeHtml(b.isbn)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // 防止 XSS（虽然数据可控，但好习惯）
+    function escapeHtml(text) {
+      const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+      return text.replace(/[&<>"']/g, m => map[m]);
+    }
+  </script>
+</body>
+</html>
